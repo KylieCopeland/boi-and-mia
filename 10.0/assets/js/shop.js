@@ -1,25 +1,49 @@
-const shopProducts = [
-  {
-    name: "Despicable Meow",
-    price: 59,
-    sale: 53.10,
-    image: "assets/images/costume-minion.png",
-    species: "cat",
-    category: "pop"
-  },
-  {
-    name: "Paw Vader",
-    price: 69,
-    sale: 59,
-    image: "assets/images/costume-vader.png",
-    species: "dog",
-    category: "pop"
-  }
-];
+
+
+
+let selectedProduct = null;
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
 
 const grid = document.getElementById("shopGrid");
 const speciesFilter = document.getElementById("filterSpecies");
 const categoryFilter = document.getElementById("filterCategory");
+
+if (grid) {
+  renderShop();
+
+  speciesFilter.addEventListener("change", renderShop);
+  categoryFilter.addEventListener("change", renderShop);
+}
+
+function renderShop() {
+  if (!grid) return;
+
+  grid.innerHTML = "";
+
+  const filtered = products.filter(p => {
+    return (!speciesFilter.value || p.species === speciesFilter.value) &&
+           (!categoryFilter.value || p.category === categoryFilter.value);
+  });
+
+  filtered.forEach(p => {
+    grid.innerHTML += productCard(p);
+  });
+}
+
+if (grid && speciesFilter && categoryFilter) {
+  renderShop();
+  speciesFilter.addEventListener("change", renderShop);
+  categoryFilter.addEventListener("change", renderShop);
+}
+
+
+const modal = document.getElementById("productModal");
+const modalTitle = document.getElementById("modalTitle");
+const modalSpecies = document.getElementById("modalSpecies");
+const modalSize = document.getElementById("modalSize");
+const addToCartBtn = document.getElementById("addToCartBtn");
+const closeModal = document.querySelector(".close-modal");
+
 
 function productCard(p) {
   return `
@@ -47,43 +71,12 @@ function productCard(p) {
   `;
 }
 
-function renderShop() {
-  grid.innerHTML = "";
-
-  const filtered = shopProducts.filter(p => {
-    return (!speciesFilter.value || p.species === speciesFilter.value) &&
-           (!categoryFilter.value || p.category === categoryFilter.value);
-  });
-
-  filtered.forEach(p => {
-    grid.innerHTML += productCard(p);
-  });
-}
-
-// Filters
-speciesFilter.addEventListener("change", renderShop);
-categoryFilter.addEventListener("change", renderShop);
-
-// Initial render
-renderShop();
-
-
-const modal = document.getElementById("productModal");
-const modalTitle = document.getElementById("modalTitle");
-const modalSpecies = document.getElementById("modalSpecies");
-const modalSize = document.getElementById("modalSize");
-const addToCartBtn = document.getElementById("addToCartBtn");
-const closeModal = document.querySelector(".close-modal");
-
-let selectedProduct = null;
-let cart = [];
 
 document.addEventListener("click", e => {
   if (e.target.classList.contains("view-btn")) {
-    selectedProduct = {
-      name: e.target.dataset.name,
-      price: e.target.dataset.price
-    };
+    const name = e.target.dataset.name;
+    selectedProduct = shopProducts.find(p => p.name === name);
+
     modalTitle.textContent = selectedProduct.name;
     modal.classList.add("show");
   }
@@ -92,16 +85,24 @@ document.addEventListener("click", e => {
 closeModal.onclick = () => modal.classList.remove("show");
 
 addToCartBtn.onclick = () => {
-  cart.push({
-    ...selectedProduct,
-    species: modalSpecies.value,
-    size: modalSize.value
-  });
+ cart.push({
+  ...selectedProduct,
+  species: modalSpecies.value,
+  size: modalSize.value
+});
 
-  modal.classList.remove("show");
-  updateCartBadge();
+localStorage.setItem("cart", JSON.stringify(cart));
+
+modal.classList.remove("show");
+updateCartBadge();
+
 };
 
 function updateCartBadge() {
-  document.querySelector("[data-cart-count]").textContent = cart.length;
+  const badge = document.querySelector("[data-cart-count]");
+  if (!badge) return;
+  badge.textContent = cart.length;
 }
+
+
+updateCartBadge();
